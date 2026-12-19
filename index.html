@@ -22,6 +22,8 @@
     <h1 id="home-title">Ma tension</h1>
   </header>
 
+  <button type="button" id="home-alert" class="alert-banner" data-go="history" hidden></button>
+
   <div class="arm-buttons">
     <button class="arm-btn arm-left" data-arm="L">
       <span class="arm-icon" aria-hidden="true">
@@ -106,6 +108,25 @@
     <h2 id="history-title">Historique</h2>
     <button class="link-btn" data-go="export">Exporter</button>
   </header>
+  <div id="history-alerts" class="alerts"></div>
+
+  <div class="chart-card" id="chart-card">
+    <div class="chart-controls">
+      <div class="seg" id="chart-arm" role="group" aria-label="Bras affiché">
+        <button type="button" data-arm="L">Gauche</button>
+        <button type="button" data-arm="R">Droit</button>
+      </div>
+      <div class="seg" id="chart-range" role="group" aria-label="Période affichée">
+        <button type="button" data-days="7">7 j</button>
+        <button type="button" data-days="30">30 j</button>
+        <button type="button" data-days="90">3 mois</button>
+        <button type="button" data-days="0">Tout</button>
+      </div>
+    </div>
+    <div id="chart" class="chart"></div>
+    <p id="chart-empty" class="note chart-empty" hidden></p>
+  </div>
+
   <p class="note">Les prises d'un même bras faites dans le même quart d'heure sont moyennées. Touchez une ligne pour voir le détail.</p>
   <div id="history-list"></div>
 </section>
@@ -154,6 +175,15 @@
     <button class="btn-danger" id="wipe-btn">Effacer toutes les mesures</button>
   </fieldset>
 </section>
+
+<div id="modal" class="modal" hidden>
+  <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-body">
+    <h3 id="modal-title"></h3>
+    <div id="modal-body"></div>
+    <div class="modal-actions" id="modal-actions"></div>
+    <p class="modal-note">Information indicative : elle ne remplace pas l'avis d'un médecin.</p>
+  </div>
+</div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <canvas id="work-canvas" hidden></canvas>

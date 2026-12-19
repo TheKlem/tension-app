@@ -16,9 +16,10 @@ Vous prenez votre tension à la maison ? Au lieu de recopier les chiffres à la 
 5. [Configurer l'application](#3-configurer-lapplication)
 6. [Prendre une mesure](#prendre-une-mesure)
 7. [Historique et moyennes](#historique-et-moyennes)
-8. [Exporter vos mesures pour le médecin](#exporter-vos-mesures-pour-le-médecin)
-9. [Vos données](#vos-données)
-10. [Questions fréquentes](#questions-fréquentes)
+8. [Seuils et alertes](#seuils-et-alertes)
+9. [Exporter vos mesures pour le médecin](#exporter-vos-mesures-pour-le-médecin)
+10. [Vos données](#vos-données)
+11. [Questions fréquentes](#questions-fréquentes)
 
 ---
 
@@ -28,7 +29,8 @@ Vous prenez votre tension à la maison ? Au lieu de recopier les chiffres à la 
 - **Lecture automatique** de la systolique (SYS), de la diastolique (DIA) et du pouls, par l'intelligence artificielle Claude.
 - **Vérification avant enregistrement** : les chiffres lus s'affichent en grand, vous pouvez les corriger.
 - **Moyenne automatique** : plusieurs prises sur le même bras dans le même quart d'heure sont regroupées en une seule mesure, leur moyenne.
-- **Historique** jour par jour, avec le détail de chaque prise.
+- **Historique** jour par jour, avec le détail de chaque prise, et un **graphique d'évolution** par bras.
+- **Alertes et recommandations** quand vos mesures dépassent les seuils reconnus (tension très élevée, moyenne trop haute sur plusieurs jours, tension basse répétée, écart entre les bras).
 - **Export PDF par bras** (7 jours, 15 jours, 1 mois ou depuis le début) à envoyer ou imprimer pour votre médecin.
 
 ## Ce qu'il vous faut
@@ -146,6 +148,36 @@ Touchez **Historique** sur l'accueil.
 - Touchez une ligne pour voir **chaque prise** en détail. Vous pouvez **supprimer** une prise erronée : la moyenne est recalculée automatiquement.
 - L'accueil rappelle aussi la dernière mesure de chaque bras.
 
+**Le graphique d'évolution**, en haut de l'Historique, montre la systolique (courbe du haut) et la diastolique (courbe du bas) d'un bras :
+- choisissez le bras (**Gauche** / **Droit**) et la période (**7 j**, **30 j**, **3 mois**, **Tout**) ;
+- les deux lignes en pointillés marquent les seuils de **135** et **85** mmHg ;
+- posez le doigt sur le graphique et glissez : une bulle donne la date, l'heure, la tension et le pouls de chaque mesure.
+
+## Seuils et alertes
+
+L'application compare vos mesures aux seuils des recommandations médicales françaises et européennes. **Une seule mesure élevée ne suffit pas à parler d'hypertension** : sauf en cas de valeur très élevée, les alertes portent sur la **moyenne de plusieurs jours**, comme le demandent les recommandations.
+
+| Situation | Règle utilisée | Ce que fait l'application |
+|---|---|---|
+| **Tension très élevée** | une mesure ≥ **180** de systolique ou ≥ **110** de diastolique | Juste après l'enregistrement : fenêtre rouge. Elle demande de se reposer quelques minutes et de reprendre la mesure, liste les signes qui imposent d'**appeler le 15 (ou le 112)** (douleur dans la poitrine, essoufflement, mal de tête violent, trouble de la vue, difficulté à parler, faiblesse d'un côté du corps) et, sans ces signes, conseille de contacter son médecin le jour même. Bandeau rouge sur l'accueil pendant 24 h. |
+| **Moyenne au-dessus du seuil** | moyenne des 7 derniers jours ≥ **135/85**, avec au moins **3 jours** et 6 mesures | Bandeau jaune : prendre rendez-vous avec son médecin, sans urgence, avec le relevé PDF. Calculé séparément pour chaque bras. |
+| **Pas assez de mesures** | moins de 3 jours de mesures sur les 7 derniers jours | Rappel de la « règle des 3 » : 3 mesures le matin et 3 le soir, 3 jours de suite. |
+| **Moyenne sous le seuil** | moyenne des 7 derniers jours < 135/85 (au moins 3 jours) | Message vert, à titre d'information. |
+| **Tension basse répétée** | systolique < **90** sur au moins **3 jours** des 7 derniers | Bandeau jaune : en parler à son médecin en cas de vertiges, malaises ou fatigue. Une mesure basse isolée donne seulement un conseil juste après l'enregistrement. |
+| **Écart entre les deux bras** | systolique plus haute de **10 mmHg ou plus** en moyenne sur un bras, mesures des deux bras faites à moins de 30 min d'intervalle, sur au moins **3 jours** des 30 derniers | Bandeau jaune : le signaler à son médecin et se fier au bras le plus élevé. |
+
+Les alertes s'affichent en haut de l'**Historique** ; la plus importante apparaît aussi en bandeau sur l'accueil (touchez-le pour voir le détail).
+
+> ⚕️ Ces alertes sont **indicatives**. Elles ne posent pas de diagnostic et ne remplacent pas l'avis de votre médecin, qui peut vous fixer d'autres objectifs selon votre situation et votre traitement.
+
+**Sources**
+- HAS / Société française d'hypertension artérielle : [Prise en charge de l'hypertension artérielle de l'adulte](https://www.has-sante.fr/jcms/c_2059286/fr/prise-en-charge-de-l-hypertension-arterielle-de-l-adulte) (seuil de 135/85 en automesure, règle des 3)
+- Société européenne de cardiologie : [Recommandations 2024 sur l'hypertension](https://www.escardio.org/Guidelines/Clinical-Practice-Guidelines/Elevated-Blood-Pressure-and-Hypertension) (seuil de 135/85 à domicile)
+- Vidal : [Urgence hypertensive et HTA sévère](https://www.vidal.fr/maladies/recommandations/urgence-hypertensive-et-hta-severe-3715.html) (HTA sévère à 180/110, urgence en cas de symptômes)
+- American Heart Association : [When to call 911 about high blood pressure](https://www.heart.org/en/health-topics/high-blood-pressure/understanding-blood-pressure-readings/hypertensive-crisis-when-you-should-call-911-for-high-blood-pressure) (reprendre la mesure, signes d'alerte)
+- MSD Manuals : [Hypotension artérielle](https://www.msdmanuals.com/fr/accueil/troubles-cardiaques-et-vasculaires/hypotension-art%C3%A9rielle-et-choc/hypotension-art%C3%A9rielle)
+- Harvard Health : [Arm-to-arm variations in blood pressure may warrant attention](https://www.health.harvard.edu/heart-health/arm-to-arm-variations-in-blood-pressure-may-warrant-attention) (écart de plus de 10 à 15 mmHg entre les bras)
+
 ## Exporter vos mesures pour le médecin
 
 1. Dans **Historique**, touchez **Exporter** en haut à droite.
@@ -212,6 +244,8 @@ Application web statique (HTML, CSS, JavaScript sans compilation), installable c
 |---|---|
 | `index.html`, `style.css` | écrans : accueil, viseur, vérification, historique, export, réglages |
 | `app.js` | navigation, caméra, stockage (`localStorage`), regroupement au quart d'heure, export CSV |
+| `alerts.js` | seuils d'alerte et recommandations (règles et sources en tête du fichier) |
+| `chart.js` | graphique d'évolution (SVG) |
 | `ocr-claude.js` | lecture de la photo par Claude (`claude-opus-5-5`, SDK officiel `@anthropic-ai/sdk` chargé depuis esm.sh, sortie structurée JSON) |
 | `export-pdf.js` | relevé PDF par bras (jsPDF, licence MIT, chargé au premier export) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | installation et cache hors ligne |

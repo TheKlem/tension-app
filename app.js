@@ -1,5 +1,7 @@
 import { readWithClaude } from "./ocr-claude.js";
 import { makeArmPdf, preloadPdf } from "./export-pdf.js";
+import { evaluate, afterSave } from "./alerts.js";
+import { drawChart } from "./chart.js";
 
 // ---------------------------------------------------------------------------
 // Données
@@ -97,6 +99,13 @@ document.querySelectorAll(".arm-btn").forEach(btn =>
 function renderHome() {
   const box = $("#last-summary");
   const groups = groupReadings(store.readings());
+  const banner = $("#home-alert");
+  const top = evaluate(groups).find(a => a.level === "urgent" || a.level === "warning");
+  banner.hidden = !top;
+  if (top) {
+    banner.className = `alert-banner ${top.level}`;
+    banner.textContent = top.title;
+  }
   if (!groups.length) { box.innerHTML = "Touchez le bouton du bras mesuré, puis photographiez l'écran du tensiomètre."; return; }
   const parts = ["L", "R"].map(arm => {
     const g = groups.find(x => x.arm === arm);
@@ -278,7 +287,10 @@ $("#confirm-form").addEventListener("submit", e => {
 
   const g = groupReadings(store.readings()).find(x => x.arm === captureArm);
   show("home");
-  if (g && g.items.length > 1) {
+  const alert = g && afterSave(g);
+  if (alert) {
+    showAlertModal(alert);
+  } else if (g && g.items.length > 1) {
     toast(`Enregistré. Moyenne des ${g.items.length} prises de ce quart d'heure : ${g.sys}/${g.dia}${g.pulse ? `, pouls ${g.pulse}` : ""}.`, 6000);
   } else {
     toast(`Enregistré : ${sys}/${dia}${pulse ? `, pouls ${pulse}` : ""}.`);
@@ -286,12 +298,118 @@ $("#confirm-form").addEventListener("submit", e => {
 });
 
 // ---------------------------------------------------------------------------
+// Alertes
+// ---------------------------------------------------------------------------
+const LEVEL_LABEL = { urgent: "Urgent", warning: "À signaler", info: "Conseil", ok: "Dans la norme" };
+
+function renderAlerts(groups) {
+  const box = $("#history-alerts");
+  box.textContent = "";
+  const alerts = evaluate(groups);
+  for (const a of alerts) {
+    const card = document.createElement("div");
+    card.className = `alert ${a.level}`;
+    const h = document.createElement("h4");
+    const badge = document.createElement("span");
+    badge.className = "badge";
+    badge.textContent = LEVEL_LABEL[a.level];
+    h.append(badge, document.createTextNode(a.title));
+    const p = document.createElement("p");
+    p.textContent = a.text;
+    card.append(h, p);
+    if (a.action === "call") {
+      const call = document.createElement("a");
+      call.className = "call"; call.href = "tel:15"; call.textContent = "Appeler le 15";
+      card.append(call);
+    }
+    box.append(card);
+  }
+  if (alerts.length) {
+    const foot = document.createElement("p");
+    foot.className = "alert-foot";
+    foot.textContent = "Information indicative, basée sur les recommandations de la HAS et des sociétés de cardiologie : elle ne remplace pas l'avis de votre médecin.";
+    box.append(foot);
+  }
+}
+
+function showAlertModal(a) {
+  const modal = $("#modal");
+  modal.querySelector(".modal-card").className = `modal-card ${a.level}`;
+  $("#modal-title").textContent = a.title;
+  const body = $("#modal-body");
+  body.textContent = "";
+  const para = txt => { const p = document.createElement("p"); p.textContent = txt; body.append(p); };
+  para(a.intro);
+  if (a.signs) {
+    para("Appelez immédiatement le 15 (ou le 112) si vous avez l'un de ces signes :");
+    const ul = document.createElement("ul");
+    for (const s of a.signs) { const li = document.createElement("li"); li.textContent = s; ul.append(li); }
+    body.append(ul);
+  }
+  if (a.after) para(a.after);
+  const actions = $("#modal-actions");
+  actions.textContent = "";
+  if (a.level === "urgent") {
+    const call = document.createElement("a");
+    call.className = "btn-call"; call.href = "tel:15"; call.textContent = "Appeler le 15";
+    actions.append(call);
+  }
+  const ok = document.createElement("button");
+  ok.type = "button"; ok.className = "btn-secondary"; ok.textContent = "J'ai compris";
+  ok.addEventListener("click", () => { modal.hidden = true; });
+  actions.append(ok);
+  modal.hidden = false;
+  ok.focus();
+}
+
+// ---------------------------------------------------------------------------
+// Graphique
+// ---------------------------------------------------------------------------
+const chartState = { arm: null, days: 30 };
+
+function renderChart(groups = groupReadings(store.readings())) {
+  const host = $("#chart");
+  const empty = $("#chart-empty");
+  document.querySelectorAll("#chart-arm button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.arm === chartState.arm)));
+  document.querySelectorAll("#chart-range button").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.days) === chartState.days)));
+  const to = Date.now();
+  const mine = groups.filter(g => g.arm === chartState.arm).sort((a, b) => a.start - b.start);
+  const start = new Date(to); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - (chartState.days - 1));
+  const from = chartState.days ? start.getTime() : (mine[0]?.start ?? to);
+  const shown = mine.filter(g => g.start >= from);
+  if (!shown.length) {
+    host.textContent = "";
+    empty.hidden = false;
+    empty.textContent = `Aucune mesure du ${ARM_NAME[chartState.arm].toLowerCase()} sur cette période.`;
+    return;
+  }
+  empty.hidden = true;
+  drawChart(host, shown, { arm: chartState.arm, from, to });
+}
+
+document.querySelectorAll("#chart-arm button").forEach(b => b.addEventListener("click", () => {
+  chartState.arm = b.dataset.arm; renderChart();
+}));
+document.querySelectorAll("#chart-range button").forEach(b => b.addEventListener("click", () => {
+  chartState.days = Number(b.dataset.days); renderChart();
+}));
+let chartWidth = 0;
+new ResizeObserver(entries => {
+  const w = Math.round(entries[0].contentRect.width);
+  if (w && w !== chartWidth && current === "history") { chartWidth = w; renderChart(); }
+}).observe($("#chart"));
+
+// ---------------------------------------------------------------------------
 // Historique
 // ---------------------------------------------------------------------------
 function renderHistory() {
   const list = $("#history-list");
   const groups = groupReadings(store.readings());
+  renderAlerts(groups);
+  $("#chart-card").hidden = !groups.length;
   if (!groups.length) { list.innerHTML = `<p class="empty">Aucune mesure pour l'instant.</p>`; return; }
+  if (!chartState.arm || !groups.some(g => g.arm === chartState.arm)) chartState.arm = groups[0].arm;
+  renderChart(groups);
 
   const byDay = new Map();
   for (const g of groups) {

@@ -41,15 +41,53 @@ Vous prenez votre tension à la maison ? Au lieu de recopier les chiffres à la 
 
 ## 1. Obtenir une clé API Anthropic
 
-La clé permet à l'application de demander à l'intelligence artificielle Claude de lire la photo. Elle s'obtient sur la console Anthropic, qui est **séparée** des abonnements claude.ai : un abonnement Claude Pro n'inclut pas de crédit API, et vous n'avez pas besoin d'abonnement.
+La clé permet à l'application de demander à l'intelligence artificielle Claude de lire la photo. Elle se crée dans la **Claude Console** (le site d'Anthropic pour les développeurs), qui est **séparée** des abonnements claude.ai : un abonnement Claude Pro ou un compte Claude d'entreprise ne donne pas de clé API, et vous n'avez pas besoin d'abonnement. Comptez **10 minutes**, une **carte bancaire** et **5 $** de crédit.
 
-1. Allez sur **https://console.anthropic.com** et créez un compte (de préférence avec votre adresse e-mail personnelle).
-2. Dans la partie facturation (*Billing*), ajoutez un peu de crédit prépayé, par exemple 5 $.
-3. **Conseillé** : dans les limites de dépense, fixez un plafond mensuel bas (par exemple 5 $). Si votre téléphone est perdu, la clé ne pourra pas coûter plus.
-4. Dans la section des clés API (*API Keys*), créez une nouvelle clé et nommez-la par exemple « Ma tension ».
-5. **Copiez la clé** (elle commence par `sk-ant-`). Elle ne s'affiche qu'une fois : gardez-la le temps de la coller dans l'application.
+> La Console est en anglais : les noms des boutons sont donnés ci-dessous tels qu'ils apparaissent à l'écran. Faites ces étapes **sur un ordinateur** si possible, c'est plus confortable, puis envoyez-vous la clé ou recopiez-la sur le téléphone.
 
-> 🔒 Ne partagez jamais votre clé. Si vous pensez qu'elle a été vue par quelqu'un d'autre, supprimez-la dans la console et créez-en une nouvelle.
+### Étape 1 — Créer votre compte Console
+
+1. Allez sur **https://platform.claude.com** (l'ancienne adresse console.anthropic.com y mène aussi).
+2. Créez un compte, de préférence avec **votre adresse e-mail personnelle** : ce sont vos données de santé, gardez-les à l'écart d'un compte professionnel.
+3. Confirmez votre adresse en cliquant sur le lien reçu par e-mail, puis complétez les quelques informations demandées.
+
+### Étape 2 — Ajouter du crédit
+
+L'utilisation de l'API est prépayée : sans crédit, la clé est refusée.
+
+1. Dans le menu de la Console, ouvrez la page **Billing** (facturation).
+2. Ajoutez une carte bancaire et achetez du crédit (*Buy credits*) : **5 $** suffisent pour plusieurs centaines de photos (environ 0,005 $ par photo).
+3. Laissez la recharge automatique (*auto-reload*) **désactivée** : vous rachèterez du crédit vous-même quand il sera épuisé.
+
+### Étape 3 — Fixer une limite de dépense (conseillé)
+
+1. Ouvrez la page **Spend limits** (limites de dépense).
+2. Fixez une limite mensuelle basse, par exemple **5 $** par mois.
+
+Ainsi, même si votre téléphone est perdu ou votre clé copiée, elle ne pourra jamais coûter plus que ce montant.
+
+### Étape 4 — Créer la clé
+
+1. Ouvrez la page des clés : **https://platform.claude.com/keys/api-keys** (menu **API keys**).
+2. Cliquez sur **Create key** (ou **Get API key**). Si une fenêtre propose d'abord plusieurs façons de se connecter, choisissez **Somewhere else**.
+3. Remplissez le formulaire :
+   - **Name** : un nom pour vous y retrouver, par exemple `Ma tension`.
+   - **Expires** (expiration) : choisissez **Never** (jamais). ⚠️ Avec la durée proposée par défaut, la clé cesserait de fonctionner au bout de quelques jours ou semaines et il faudrait en recréer une. Ce réglage ne peut plus être modifié ensuite. La limite de dépense de l'étape 3 vous protège.
+   - **Linked account** : laissez votre nom, marqué **(you)**.
+   - **Scope** (portée) : laissez l'espace de travail proposé par défaut (*Default*). Ne choisissez pas *Organization*.
+4. Validez : la clé s'affiche. Elle commence par `sk-ant-`.
+5. **Copiez-la immédiatement** : elle n'est affichée **qu'une seule fois**. Si vous la perdez, il suffit d'en créer une nouvelle.
+
+### Étape 5 — La mettre dans l'application
+
+Collez la clé dans l'application comme expliqué plus bas, au paragraphe [3. Configurer l'application](#3-configurer-lapplication). Ensuite, ne la gardez nulle part ailleurs (ni e-mail, ni note).
+
+> 🔒 Ne partagez jamais votre clé. Si vous pensez qu'elle a été vue par quelqu'un d'autre, retournez sur la page **API keys** de la Console, supprimez-la (**Delete**) et créez-en une nouvelle.
+
+### Pour aller plus loin
+
+- **Guide officiel d'Anthropic** (en anglais, sans captures d'écran, toujours à jour) : [Get your Claude API key](https://platform.claude.com/docs/en/get-api-key)
+- **Tutoriel avec captures d'écran de la Console** (en anglais, mis à jour en décembre 2026) : [How to Get an Anthropic (Claude) API Key](https://developer.puter.com/tutorials/how-to-get-anthropic-api-key/). Il montre chaque écran de la création de clé. Attention : il est publié par Puter, qui y présente aussi son propre service ; vous n'en avez pas besoin, suivez seulement la partie sur la clé API.
 
 ## 2. Installer l'application sur le téléphone
 
@@ -137,7 +175,7 @@ Le lien **« Tout exporter pour un tableur (CSV) »** crée un fichier avec tout
 ## Questions fréquentes
 
 **« Clé API refusée »**
-La clé a été mal copiée, supprimée ou désactivée. Vérifiez-la dans Réglages, ou créez-en une nouvelle sur la console Anthropic. Vérifiez aussi qu'il vous reste du crédit.
+La clé a été mal copiée, supprimée, désactivée ou elle a expiré (si vous n'aviez pas choisi **Never** à sa création). Vérifiez-la dans Réglages, ou créez-en une nouvelle sur la page **API keys** de la Console. Vérifiez aussi sur la page **Billing** qu'il vous reste du crédit.
 
 **« Trop de demandes » ou « Erreur du service de lecture »**
 Patientez une minute et réessayez. En attendant, vous pouvez saisir les chiffres à la main.

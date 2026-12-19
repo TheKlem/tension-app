@@ -111,9 +111,13 @@ export function evaluate(groups, now = Date.now()) {
     });
   }
 
-  // 4. Écart entre les deux bras (mesures faites à 30 min d'intervalle, au moins 3 jours sur 30)
+  // 4. Écart entre les deux bras (mesures faites à 30 min d'intervalle, au moins 3 jours sur 30).
+  // Seulement si la personne mesure actuellement les deux bras : certaines ne mesurent qu'un bras
+  // (artère bouchée d'un côté, par exemple). Si un bras n'a aucune mesure sur les 7 derniers jours,
+  // on ignore l'écart, même s'il y a eu des mesures des deux bras auparavant.
+  const bothArmsNow = ["L", "R"].every(a => groups.some(g => g.arm === a && g.start >= since(7, now)));
   const pairs = [];
-  const L = groups.filter(g => g.arm === "L" && g.start >= since(30, now));
+  const L = bothArmsNow ? groups.filter(g => g.arm === "L" && g.start >= since(30, now)) : [];
   const R = groups.filter(g => g.arm === "R" && g.start >= since(30, now));
   for (const l of L) {
     const r = R.find(x => Math.abs(x.start - l.start) <= 30 * 60000);

@@ -164,7 +164,7 @@ L'application compare vos mesures aux seuils des recommandations médicales fran
 | **Pas assez de mesures** | moins de 3 jours de mesures sur les 7 derniers jours | Rappel de la « règle des 3 » : 3 mesures le matin et 3 le soir, 3 jours de suite. |
 | **Moyenne sous le seuil** | moyenne des 7 derniers jours < 135/85 (au moins 3 jours) | Message vert, à titre d'information. |
 | **Tension basse répétée** | systolique < **90** sur au moins **3 jours** des 7 derniers | Bandeau jaune : en parler à son médecin en cas de vertiges, malaises ou fatigue. Une mesure basse isolée donne seulement un conseil juste après l'enregistrement. |
-| **Écart entre les deux bras** | systolique plus haute de **10 mmHg ou plus** en moyenne sur un bras, mesures des deux bras faites à moins de 30 min d'intervalle, sur au moins **3 jours** des 30 derniers | Bandeau jaune : le signaler à son médecin et se fier au bras le plus élevé. |
+| **Écart entre les deux bras** | systolique plus haute de **10 mmHg ou plus** en moyenne sur un bras, mesures des deux bras faites à moins de 30 min d'intervalle, sur au moins **3 jours** des 30 derniers. **Seulement si les deux bras ont été mesurés dans les 7 derniers jours** : si vous ne mesurez qu'un bras (par exemple sur conseil médical, en cas d'artère bouchée d'un côté), l'écart est ignoré. | Bandeau jaune : le signaler à son médecin et se fier au bras le plus élevé. |
 
 Les alertes s'affichent en haut de l'**Historique** ; la plus importante apparaît aussi en bandeau sur l'accueil (touchez-le pour voir le détail).
 
@@ -226,6 +226,9 @@ L'application est gratuite. Seule la lecture par l'IA est facturée par Anthropi
 
 **Comment mettre à jour l'application ?**
 Il n'y a rien à faire : elle se met à jour toute seule lorsque vous l'ouvrez avec une connexion internet, sans perdre vos mesures.
+
+**Je ne mesure ma tension que sur un bras : est-ce un problème ?**
+Non. Utilisez toujours le même bouton (celui du bras mesuré). Les moyennes, le graphique, les alertes et l'export fonctionnent pour un seul bras, et l'application ne cherche pas d'écart entre les bras tant que l'un des deux n'est pas mesuré.
 
 **Plusieurs personnes peuvent-elles l'utiliser ?**
 Chaque personne doit l'installer sur **son propre téléphone**. Sur un même téléphone, toutes les mesures sont mélangées.

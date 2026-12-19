@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Ma tension</title>
+  <meta name="theme-color" content="#f4f1ea">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Ma tension">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- Accueil : les deux boutons -->
+<section id="screen-home" class="screen active" aria-labelledby="home-title">
+  <header class="topbar">
+    <h1 id="home-title">Ma tension</h1>
+  </header>
+
+  <div class="arm-buttons">
+    <button class="arm-btn arm-left" data-arm="L">
+      <span class="arm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </span>
+      <span class="arm-label">Bras gauche</span>
+    </button>
+    <button class="arm-btn arm-right" data-arm="R">
+      <span class="arm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </span>
+      <span class="arm-label">Bras droit</span>
+    </button>
+  </div>
+
+  <div id="last-summary" class="last-summary" aria-live="polite"></div>
+
+  <nav class="bottom-nav">
+    <button class="link-btn" data-go="history">Historique</button>
+    <button class="link-btn" data-go="settings">Réglages</button>
+  </nav>
+</section>
+
+<!-- Viseur photo -->
+<section id="screen-camera" class="screen screen-dark" aria-label="Photo du tensiomètre">
+  <div class="viewfinder">
+    <video id="video" playsinline muted autoplay></video>
+    <div class="frame" id="frame"><span>Placez l'écran du tensiomètre dans le cadre</span></div>
+  </div>
+  <div class="camera-bar">
+    <button class="cam-side" id="cam-cancel">Annuler</button>
+    <button class="shutter" id="cam-shoot" aria-label="Prendre la photo"></button>
+    <label class="cam-side" for="file-gallery">Galerie</label>
+  </div>
+  <div class="cam-arm" id="cam-arm"></div>
+</section>
+<input type="file" id="file-gallery" accept="image/*" hidden>
+<input type="file" id="file-camera" accept="image/*" capture="environment" hidden>
+
+<!-- Lecture en cours -->
+<section id="screen-reading" class="screen" aria-live="polite">
+  <div class="reading-box">
+    <img id="reading-photo" alt="">
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="reading-status">Lecture des chiffres…</p>
+  </div>
+</section>
+
+<!-- Vérification des valeurs -->
+<section id="screen-confirm" class="screen" aria-labelledby="confirm-title">
+  <header class="topbar">
+    <h2 id="confirm-title">Vérifiez les chiffres</h2>
+    <span id="confirm-arm" class="arm-chip"></span>
+  </header>
+  <img id="confirm-photo" class="confirm-photo" alt="Photo du tensiomètre">
+  <p id="confirm-note" class="note"></p>
+  <form id="confirm-form" class="values" autocomplete="off">
+    <label class="value-field">
+      <span>SYS <small>mmHg</small></span>
+      <input id="in-sys" type="number" inputmode="numeric" min="40" max="300" required>
+    </label>
+    <label class="value-field">
+      <span>DIA <small>mmHg</small></span>
+      <input id="in-dia" type="number" inputmode="numeric" min="20" max="200" required>
+    </label>
+    <label class="value-field">
+      <span>Pouls <small>/min</small></span>
+      <input id="in-pulse" type="number" inputmode="numeric" min="20" max="250">
+    </label>
+    <p id="confirm-warning" class="warning" hidden></p>
+    <div class="confirm-actions">
+      <button type="button" class="btn-secondary" id="confirm-retake">Reprendre</button>
+      <button type="submit" class="btn-primary">Enregistrer</button>
+    </div>
+  </form>
+</section>
+
+<!-- Historique -->
+<section id="screen-history" class="screen" aria-labelledby="history-title">
+  <header class="topbar">
+    <button class="back-btn" data-go="home" aria-label="Retour">‹</button>
+    <h2 id="history-title">Historique</h2>
+    <button class="link-btn" data-go="export">Exporter</button>
+  </header>
+  <p class="note">Les prises d'un même bras faites dans le même quart d'heure sont moyennées. Touchez une ligne pour voir le détail.</p>
+  <div id="history-list"></div>
+</section>
+
+<!-- Export -->
+<section id="screen-export" class="screen" aria-labelledby="export-title">
+  <header class="topbar">
+    <button class="back-btn" data-go="history" aria-label="Retour">‹</button>
+    <h2 id="export-title">Exporter</h2>
+  </header>
+
+  <fieldset class="setting">
+    <legend>Période</legend>
+    <label class="radio"><input type="radio" name="period" value="7" checked><span>7 derniers jours</span></label>
+    <label class="radio"><input type="radio" name="period" value="15"><span>15 derniers jours</span></label>
+    <label class="radio"><input type="radio" name="period" value="month"><span>1 mois</span></label>
+    <label class="radio"><input type="radio" name="period" value="all"><span>Depuis le début</span></label>
+  </fieldset>
+
+  <p class="note">Un fichier PDF par bras, facile à lire, à imprimer ou à envoyer au médecin.</p>
+  <div class="export-buttons">
+    <button class="export-arm arm-left" data-export="L">Bras gauche</button>
+    <button class="export-arm arm-right" data-export="R">Bras droit</button>
+  </div>
+
+  <button class="link-btn export-csv" id="export-csv">Tout exporter pour un tableur (CSV)</button>
+</section>
+
+<!-- Réglages -->
+<section id="screen-settings" class="screen" aria-labelledby="settings-title">
+  <header class="topbar">
+    <button class="back-btn" data-go="home" aria-label="Retour">‹</button>
+    <h2 id="settings-title">Réglages</h2>
+  </header>
+
+  <fieldset class="setting" id="apikey-setting">
+    <legend>Clé API Anthropic</legend>
+    <input id="apikey" type="password" placeholder="sk-ant-…" autocomplete="off" spellcheck="false">
+    <p class="note">Les chiffres sont lus par l'intelligence artificielle Claude : il faut internet, et la photo est envoyée à Anthropic pour être lue.
+    La clé est gardée uniquement sur ce téléphone. À créer sur console.anthropic.com.</p>
+  </fieldset>
+
+  <fieldset class="setting">
+    <legend>Données</legend>
+    <p class="note">Les mesures sont enregistrées uniquement sur ce téléphone, dans cette application.</p>
+    <button class="btn-danger" id="wipe-btn">Effacer toutes les mesures</button>
+  </fieldset>
+</section>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<canvas id="work-canvas" hidden></canvas>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

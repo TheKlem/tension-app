@@ -86,16 +86,14 @@
   <img id="confirm-photo" class="confirm-photo" alt="Photo du tensiomètre">
   <p id="confirm-note" class="note"></p>
   <form id="confirm-form" class="values" autocomplete="off">
-    <div id="manual-fields" class="manual-fields" hidden>
-      <div class="arm-choice" id="manual-arm" role="group" aria-label="Bras mesuré">
-        <button type="button" class="L" data-arm="L" aria-pressed="false">Bras gauche</button>
-        <button type="button" class="R" data-arm="R" aria-pressed="false">Bras droit</button>
-      </div>
-      <label class="when-field">
-        <span>Date et heure</span>
-        <input id="in-when" type="datetime-local" required disabled>
-      </label>
+    <div class="arm-choice" id="manual-arm" role="group" aria-label="Bras mesuré" hidden>
+      <button type="button" class="L" data-arm="L" aria-pressed="false">Bras gauche</button>
+      <button type="button" class="R" data-arm="R" aria-pressed="false">Bras droit</button>
     </div>
+    <label class="when-field">
+      <span>Date et heure</span>
+      <input id="in-when" type="datetime-local" required>
+    </label>
     <label class="value-field">
       <span>SYS <small>mmHg</small></span>
       <input id="in-sys" type="number" inputmode="numeric" min="40" max="300" required>

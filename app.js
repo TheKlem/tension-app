@@ -3,6 +3,7 @@ import { makePdf, preloadPdf } from "./export-pdf.js";
 import { evaluate, afterSave } from "./alerts.js";
 import { drawChart } from "./chart.js";
 import { makeBackup, parseBackup, mergeReadings, BackupError } from "./backup.js";
+import { photoDate } from "./exif.js";
 
 // ---------------------------------------------------------------------------
 // Données
@@ -29,6 +30,9 @@ function addReading(r) {
   const list = store.readings();
   list.push(r);
   store.saveReadings(list);
+}
+function updateReading(reading) {
+  store.saveReadings(store.readings().map(r => (r.id === reading.id ? reading : r)));
 }
 function deleteReading(id) {
   store.saveReadings(store.readings().filter(r => r.id !== id));
@@ -175,8 +179,9 @@ for (const id of ["#file-gallery", "#file-camera"]) {
     if (!file) return;
     stopCamera();
     try {
-      const canvas = await fileToCanvas(file);
-      processPhoto(canvas);
+      const [canvas, taken] = await Promise.all([fileToCanvas(file), photoDate(file)]);
+      // Appareil photo : c'est maintenant. Galerie : la photo peut dater, on le signale si on ne sait pas.
+      processPhoto(canvas, { ts: taken, unknown: !taken && id === "#file-gallery" });
     } catch {
       toast("Impossible d'ouvrir cette image.");
       show("home");
@@ -222,7 +227,7 @@ function drawToCanvas(src, sx, sy, sw, sh, maxSide = 1568) {
 // Lecture puis vérification
 // ---------------------------------------------------------------------------
 
-async function processPhoto(canvas) {
+async function processPhoto(canvas, when = { ts: null, unknown: false }) {
   const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
   $("#reading-photo").src = dataUrl;
   $("#reading-status").textContent = "Lecture des chiffres…";
@@ -238,23 +243,42 @@ async function processPhoto(canvas) {
     console.error(err);
     note = (err && err.message) || "La lecture a échoué : saisissez les valeurs.";
   }
-  openConfirm(dataUrl, values, note);
+  openConfirm(dataUrl, values, note, when);
 }
 
-// Le même écran sert à vérifier une photo et à saisir une mesure à la main.
-let manual = false;
-let manualDefaultWhen = "";
+// Le même écran sert à vérifier une photo, à saisir une mesure à la main et à corriger une prise.
+let mode = "photo";      // "photo", "manual" ou "edit"
+let editing = null;      // prise en cours de correction
+let whenShown = "";      // date proposée dans le champ
+let whenExact = null;    // instant exact correspondant (null : maintenant, au moment d'enregistrer)
 
-function setConfirmMode(isManual) {
-  manual = isManual;
-  $("#confirm-title").textContent = isManual ? "Saisir une mesure" : "Vérifiez les chiffres";
-  $("#confirm-photo").hidden = isManual;
-  $("#confirm-arm").hidden = isManual;
-  $("#manual-fields").hidden = !isManual;
-  $("#in-when").disabled = !isManual; // un champ masqué ne doit pas bloquer l'enregistrement
-  $("#confirm-retake").textContent = isManual ? "Annuler" : "Reprendre";
+const CONFIRM_TEXT = {
+  photo: { title: "Vérifiez les chiffres", cancel: "Reprendre" },
+  manual: { title: "Saisir une mesure", cancel: "Annuler" },
+  edit: { title: "Corriger une prise", cancel: "Annuler" },
+};
+
+function setConfirmMode(name, { ts = null, sys, dia, pulse } = {}) {
+  mode = name;
+  $("#confirm-title").textContent = CONFIRM_TEXT[name].title;
+  $("#confirm-retake").textContent = CONFIRM_TEXT[name].cancel;
+  $("#confirm-photo").hidden = name !== "photo";
+  $("#confirm-arm").hidden = name !== "photo";
+  $("#manual-arm").hidden = name === "photo";
+  whenExact = ts;
+  whenShown = toLocalInput(ts ?? Date.now());
+  $("#in-when").value = whenShown;
+  $("#in-sys").value = sys ?? "";
+  $("#in-dia").value = dia ?? "";
+  $("#in-pulse").value = pulse ?? "";
   $("#confirm-warning").hidden = true;
   warnedOnce = false;
+}
+
+/** Valeur d'un champ datetime-local, à l'heure du téléphone. */
+function toLocalInput(ts) {
+  const d = new Date(ts);
+  return `${isoDay(d)}T${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
 function selectManualArm(arm) {
@@ -263,15 +287,19 @@ function selectManualArm(arm) {
 }
 
 function openManual() {
-  setConfirmMode(true);
+  setConfirmMode("manual");
   // Bras présélectionné seulement si la personne n'en mesure qu'un : sinon, choix explicite.
   const arms = new Set(store.readings().map(r => r.arm));
   selectManualArm(arms.size === 1 ? [...arms][0] : null);
-  const now = new Date();
-  manualDefaultWhen = `${isoDay(now)}T${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  $("#in-when").value = manualDefaultWhen;
   $("#confirm-note").textContent = "Choisissez le bras et recopiez les chiffres du tensiomètre.";
-  for (const id of ["#in-sys", "#in-dia", "#in-pulse"]) $(id).value = "";
+  show("confirm");
+}
+
+function openEdit(reading) {
+  setConfirmMode("edit", reading);
+  editing = reading;
+  selectManualArm(reading.arm);
+  $("#confirm-note").textContent = "Corrigez le bras, la date ou les chiffres de cette prise.";
   show("confirm");
 }
 
@@ -282,19 +310,22 @@ document.querySelectorAll("#manual-arm button").forEach(b => b.addEventListener(
   $("#confirm-warning").hidden = true;
 }));
 
-function openConfirm(dataUrl, v, note) {
-  setConfirmMode(false);
+/** @param when { ts, unknown } : date de la photo si elle est connue ; unknown si elle devrait l'être et ne l'est pas */
+function openConfirm(dataUrl, v, note, when) {
+  setConfirmMode("photo", { ...v, ts: when.ts });
   $("#confirm-photo").src = dataUrl;
   $("#confirm-arm").textContent = ARM_NAME[captureArm];
   $("#confirm-arm").className = `arm-chip ${captureArm}`;
-  $("#confirm-note").textContent = note || "Comparez avec l'écran du tensiomètre et corrigez si besoin.";
-  $("#in-sys").value = v.sys ?? "";
-  $("#in-dia").value = v.dia ?? "";
-  $("#in-pulse").value = v.pulse ?? "";
+  const dateNote = when.unknown ? " Date de la photo inconnue : vérifiez aussi la date et l'heure."
+    : when.ts ? ` Date lue dans la photo : ${formatWhen(when.ts)}.` : "";
+  $("#confirm-note").textContent = (note || "Comparez avec l'écran du tensiomètre et corrigez si besoin.") + dateNote;
   show("confirm");
 }
 
-$("#confirm-retake").addEventListener("click", () => (manual ? show("home") : startCapture(captureArm)));
+$("#confirm-retake").addEventListener("click", () => {
+  if (mode === "photo") startCapture(captureArm);
+  else show(mode === "edit" ? "history" : "home");
+});
 
 let warnedOnce = false;
 $("#confirm-form").addEventListener("input", () => { warnedOnce = false; $("#confirm-warning").hidden = true; });
@@ -307,15 +338,12 @@ $("#confirm-form").addEventListener("submit", e => {
   const pulse = pulseRaw ? parseInt(pulseRaw, 10) : null;
 
   const now = Date.now();
-  let ts = now;
-  if (manual) {
-    const block = msg => { const w = $("#confirm-warning"); w.textContent = msg; w.hidden = false; };
-    if (!captureArm) return block("Choisissez le bras mesuré.");
-    const when = $("#in-when").value;
-    if (when !== manualDefaultWhen) ts = new Date(when).getTime();
-    if (!Number.isFinite(ts)) return block("Indiquez la date et l'heure de la mesure.");
-    if (ts > now) return block("La date et l'heure sont dans le futur : corrigez-les.");
-  }
+  const when = $("#in-when").value;
+  const ts = when === whenShown ? whenExact ?? now : new Date(when).getTime();
+  const block = msg => { const w = $("#confirm-warning"); w.textContent = msg; w.hidden = false; };
+  if (!captureArm) return block("Choisissez le bras mesuré.");
+  if (!Number.isFinite(ts)) return block("Indiquez la date et l'heure de la mesure.");
+  if (ts > now) return block("La date et l'heure sont dans le futur : corrigez-les.");
 
   const issues = [];
   if (!(sys >= 60 && sys <= 260)) issues.push("la systolique semble inhabituelle");
@@ -331,16 +359,21 @@ $("#confirm-form").addEventListener("submit", e => {
   }
   warnedOnce = false;
 
-  const id = `${now}-${Math.random().toString(36).slice(2, 8)}`;
-  const reading = { id, arm: captureArm, ts, sys, dia, pulse, method: manual ? "manual" : "claude" };
-  addReading(reading);
+  const isEdit = mode === "edit";
+  const values = { arm: captureArm, ts, sys, dia, pulse };
+  const reading = isEdit
+    ? { ...editing, ...values }
+    : { id: `${now}-${Math.random().toString(36).slice(2, 8)}`, ...values, method: mode === "manual" ? "manual" : "claude" };
+  if (isEdit) updateReading(reading); else addReading(reading);
 
-  const g = groupReadings(store.readings()).find(x => x.items.some(r => r.id === id));
-  show("home");
+  const g = groupReadings(store.readings()).find(x => x.items.some(r => r.id === reading.id));
+  show(isEdit ? "history" : "home");
   // Pas de consigne immédiate (« reprenez votre tension ») pour une mesure ancienne saisie après coup.
   const alert = g && now - ts < 24 * 60 * 60 * 1000 && afterSave(g, reading);
   if (alert) {
     showAlertModal(alert);
+  } else if (isEdit) {
+    toast(`Prise corrigée : ${sys}/${dia}${pulse ? `, pouls ${pulse}` : ""}, ${ARM_NAME[captureArm].toLowerCase()}, ${formatWhen(ts)}.`, 6000);
   } else if (g && g.items.length > 1) {
     toast(`Enregistré. Moyenne des ${g.items.length} prises de ce quart d'heure : ${g.sys}/${g.dia}${g.pulse ? `, pouls ${g.pulse}` : ""}.`, 6000);
   } else {
@@ -487,7 +520,10 @@ function renderHistory() {
           ${g.items.map(r => `
             <div class="detail-row">
               <span>${formatTime(r.ts)} · ${r.sys}/${r.dia}${r.pulse ? ` · ♥ ${r.pulse}` : ""}</span>
-              <button type="button" data-del="${r.id}">Supprimer</button>
+              <span class="detail-actions">
+                <button type="button" class="edit" data-edit="${r.id}">Modifier</button>
+                <button type="button" data-del="${r.id}">Supprimer</button>
+              </span>
             </div>`).join("")}
         </div>`;
       const head = el.querySelector("button");
@@ -502,6 +538,12 @@ function renderHistory() {
 }
 
 $("#history-list").addEventListener("click", e => {
+  const edit = e.target.closest("[data-edit]");
+  if (edit) {
+    const reading = store.readings().find(r => r.id === edit.dataset.edit);
+    if (reading) openEdit(reading);
+    return;
+  }
   const del = e.target.closest("[data-del]");
   if (!del) return;
   if (confirm("Supprimer cette prise ? La moyenne sera recalculée.")) {

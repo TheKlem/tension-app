@@ -138,7 +138,7 @@ Si un chiffre semble inhabituel (par exemple une systolique plus basse que la di
 - Remplissez le cadre avec l'écran du tensiomètre, sans trop d'espace autour.
 - Photo illisible ? Vous pouvez toujours **corriger ou compléter les chiffres** sur l'écran de vérification.
 
-Le bouton **Galerie** permet aussi de choisir une photo déjà prise. **Reprendre** relance l'appareil photo.
+Le bouton **Galerie** permet aussi de choisir une photo déjà prise. L'application propose alors la **date et l'heure de la photo** ; si la photo ne les contient pas (capture d'écran, image reçue par messagerie…), elle vous demande de les vérifier. La date et l'heure sont toujours modifiables avant d'enregistrer. **Reprendre** relance l'appareil photo.
 
 ### Saisir une mesure à la main
 
@@ -155,7 +155,7 @@ Touchez **Historique** sur l'accueil.
 
 - Les mesures sont classées par jour, la plus récente en haut. La pastille **G** (bleue) indique le bras gauche, **D** (verte) le bras droit.
 - **Moyenne au quart d'heure** : si vous faites plusieurs prises sur le même bras en moins de 15 minutes, elles sont regroupées en une seule ligne qui affiche leur moyenne, avec la mention « moy. 3 prises » par exemple. Le quart d'heure part de la première prise du groupe.
-- Touchez une ligne pour voir **chaque prise** en détail. Vous pouvez **supprimer** une prise erronée : la moyenne est recalculée automatiquement.
+- Touchez une ligne pour voir **chaque prise** en détail. Vous pouvez **modifier** une prise (bras, date et heure, chiffres) ou la **supprimer** : la moyenne est recalculée automatiquement.
 - L'accueil rappelle aussi la dernière mesure de chaque bras.
 
 **Le graphique d'évolution**, en haut de l'Historique, montre la systolique (courbe du haut) et la diastolique (courbe du bas) d'un bras :
@@ -169,7 +169,7 @@ L'application compare vos mesures aux seuils des recommandations médicales fran
 
 | Situation | Règle utilisée | Ce que fait l'application |
 |---|---|---|
-| **Tension très élevée** | une seule prise ≥ **180** de systolique ou ≥ **110** de diastolique, même si la moyenne du quart d'heure est plus basse | Juste après l'enregistrement (sauf mesure de plus de 24 h saisie à la main) : fenêtre rouge. Elle demande de se reposer quelques minutes et de reprendre la mesure, liste les signes qui imposent d'**appeler le 15 (ou le 112)** (douleur dans la poitrine, essoufflement, mal de tête violent, trouble de la vue, difficulté à parler, faiblesse d'un côté du corps) et, sans ces signes, conseille de contacter son médecin le jour même. Bandeau rouge sur l'accueil pendant 24 h, même si les prises suivantes sont plus basses. |
+| **Tension très élevée** | une seule prise ≥ **180** de systolique ou ≥ **110** de diastolique, même si la moyenne du quart d'heure est plus basse | Juste après l'enregistrement (sauf si la mesure date de plus de 24 h) : fenêtre rouge. Elle demande de se reposer quelques minutes et de reprendre la mesure, liste les signes qui imposent d'**appeler le 15 (ou le 112)** (douleur dans la poitrine, essoufflement, mal de tête violent, trouble de la vue, difficulté à parler, faiblesse d'un côté du corps) et, sans ces signes, conseille de contacter son médecin le jour même. Bandeau rouge sur l'accueil pendant 24 h, même si les prises suivantes sont plus basses. |
 | **Moyenne au-dessus du seuil** | moyenne des 7 derniers jours ≥ **135/85**, avec au moins **3 jours** et 6 mesures | Bandeau jaune : prendre rendez-vous avec son médecin, sans urgence, avec le relevé PDF. Calculé séparément pour chaque bras. |
 | **Pas assez de mesures** | moins de 3 jours de mesures sur les 7 derniers jours | Rappel de la « règle des 3 » : 3 mesures le matin et 3 le soir, 3 jours de suite. |
 | **Moyenne sous le seuil** | moyenne des 7 derniers jours < 135/85 (au moins 3 jours) | Message vert, à titre d'information. |
@@ -239,7 +239,7 @@ Patientez une minute et réessayez. En attendant, vous pouvez saisir les chiffre
 Vous avez probablement refusé l'autorisation. Sur iPhone : *Réglages → Safari → Appareil photo* → Autoriser. Sur Android : *Paramètres → Applications → Chrome → Autorisations → Appareil photo*. Le bouton **Galerie** reste utilisable en attendant.
 
 **Les chiffres lus sont faux**
-Corrigez-les avant d'enregistrer. Pour les prochaines fois, photographiez bien en face et sans reflet. Si une mesure erronée a déjà été enregistrée, supprimez-la dans l'Historique.
+Corrigez-les avant d'enregistrer. Pour les prochaines fois, photographiez bien en face et sans reflet. Si une mesure erronée a déjà été enregistrée, corrigez-la dans l'Historique (touchez la ligne, puis **Modifier**).
 
 **Puis-je utiliser l'application sans internet ?**
 Oui pour consulter l'historique, exporter (après un premier export) et saisir les chiffres à la main. Non pour la lecture automatique des photos.
@@ -272,6 +272,7 @@ Application web statique (HTML, CSS, JavaScript sans compilation), installable c
 | `app.js` | navigation, caméra, stockage (`localStorage`), regroupement au quart d'heure, export CSV |
 | `alerts.js` | seuils d'alerte et recommandations (règles et sources en tête du fichier) |
 | `chart.js` | graphique d'évolution (SVG) |
+| `exif.js` | lecture de la date de prise de vue dans les photos JPEG |
 | `backup.js` | sauvegarde et restauration des prises dans un fichier (contrôle du contenu, fusion sans doublon) |
 | `ocr-claude.js` | lecture de la photo par Claude (`claude-opus-5-5`, SDK officiel `@anthropic-ai/sdk` chargé depuis esm.sh, sortie structurée JSON) |
 | `export-pdf.js` | relevé PDF : moyennes, graphique et tableau (jsPDF, licence MIT, chargé au premier export) |

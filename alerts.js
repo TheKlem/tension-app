@@ -62,14 +62,16 @@ export function evaluate(groups, now = Date.now()) {
   const out = [];
   if (!groups.length) return out;
 
-  // 1. Mesure très élevée dans les dernières 24 h (dernière mesure de chaque bras)
+  // 1. Prise très élevée dans les dernières 24 h (la plus récente de chaque bras).
+  // On regarde chaque prise, pas la moyenne du quart d'heure, qui pourrait la masquer (150 puis 185).
   for (const arm of ["L", "R"]) {
-    const last = groups.filter(g => g.arm === arm).sort((a, b) => b.start - a.start)[0];
-    if (last && now - last.start < DAY && isSevere(last)) {
+    const last = groups.filter(g => g.arm === arm).flatMap(g => g.items)
+      .filter(r => now - r.ts < DAY && isSevere(r)).sort((a, b) => b.ts - a.ts)[0];
+    if (last) {
       out.push({
         level: "urgent",
         title: `Tension très élevée : ${last.sys}/${last.dia}`,
-        text: `Dernière mesure du ${ARM[arm]}. En cas de ${EMERGENCY_SIGNS.slice(0, 4).join(", ")} ou d'autre signe inquiétant, appelez le 15 (ou le 112). Sans aucun signe, contactez votre médecin aujourd'hui.`,
+        text: `Prise du ${ARM[arm]} à ${new Date(last.ts).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}, dans les dernières 24 heures. En cas de ${EMERGENCY_SIGNS.slice(0, 4).join(", ")} ou d'autre signe inquiétant, appelez le 15 (ou le 112). Sans aucun signe, contactez votre médecin aujourd'hui.`,
         action: "call",
       });
     }
@@ -145,15 +147,20 @@ export function evaluate(groups, now = Date.now()) {
 /**
  * Message immédiat après l'enregistrement d'une prise.
  * @param g  le groupe (quart d'heure) qui contient la nouvelle prise
+ * @param r  la nouvelle prise : très élevée, elle alerte même si la moyenne du groupe ne l'est pas
  */
-export function afterSave(g) {
-  if (isSevere(g)) {
-    const confirmed = g.items.length >= 2;
+export function afterSave(g, r) {
+  if (isSevere(r) || isSevere(g)) {
+    const severeCount = g.items.filter(isSevere).length;
+    const confirmed = severeCount >= 2 || (g.items.length >= 2 && isSevere(g));
+    const shown = isSevere(r) ? r : g;
     return {
       level: "urgent",
-      title: confirmed ? `Tension très élevée confirmée : ${g.sys}/${g.dia}` : `Tension très élevée : ${g.sys}/${g.dia}`,
+      title: confirmed ? `Tension très élevée confirmée : ${shown.sys}/${shown.dia}` : `Tension très élevée : ${shown.sys}/${shown.dia}`,
       intro: confirmed
-        ? `La moyenne de vos ${g.items.length} prises reste au-dessus de 180/110.`
+        ? (severeCount >= 2
+          ? `${severeCount} prises de ce quart d'heure atteignent 180 de systolique ou 110 de diastolique.`
+          : `La moyenne de vos ${g.items.length} prises atteint 180 de systolique ou 110 de diastolique.`)
         : "Restez assis, au calme, quelques minutes, puis reprenez votre tension sur le même bras.",
       signs: EMERGENCY_SIGNS,
       after: confirmed

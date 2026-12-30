@@ -331,12 +331,13 @@ $("#confirm-form").addEventListener("submit", e => {
   warnedOnce = false;
 
   const id = `${now}-${Math.random().toString(36).slice(2, 8)}`;
-  addReading({ id, arm: captureArm, ts, sys, dia, pulse, method: manual ? "manual" : "claude" });
+  const reading = { id, arm: captureArm, ts, sys, dia, pulse, method: manual ? "manual" : "claude" };
+  addReading(reading);
 
   const g = groupReadings(store.readings()).find(x => x.items.some(r => r.id === id));
   show("home");
   // Pas de consigne immédiate (« reprenez votre tension ») pour une mesure ancienne saisie après coup.
-  const alert = g && now - ts < 24 * 60 * 60 * 1000 && afterSave(g);
+  const alert = g && now - ts < 24 * 60 * 60 * 1000 && afterSave(g, reading);
   if (alert) {
     showAlertModal(alert);
   } else if (g && g.items.length > 1) {

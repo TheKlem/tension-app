@@ -3,7 +3,7 @@
 // - bibliothèques (CDN) : cache d'abord, téléchargés une seule fois
 // - API Anthropic : jamais mise en cache
 
-const VERSION = "v6";
+const VERSION = "v7";
 const APP_CACHE = `app-${VERSION}`;
 const LIB_CACHE = "libs-v1";
 const APP_FILES = [

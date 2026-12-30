@@ -27,17 +27,18 @@ Vous prenez votre tension à la maison ? Au lieu de recopier les chiffres à la 
 
 - **Deux gros boutons** : *Bras gauche* et *Bras droit*. Touchez celui du bras mesuré, photographiez l'écran du tensiomètre, c'est tout.
 - **Lecture automatique** de la systolique (SYS), de la diastolique (DIA) et du pouls, par l'intelligence artificielle Claude.
+- **Saisie à la main** : ajoutez une mesure sans photo, sans clé API et sans internet, même prise plus tôt.
 - **Vérification avant enregistrement** : les chiffres lus s'affichent en grand, vous pouvez les corriger.
 - **Moyenne automatique** : plusieurs prises sur le même bras dans le même quart d'heure sont regroupées en une seule mesure, leur moyenne.
 - **Historique** jour par jour, avec le détail de chaque prise, et un **graphique d'évolution** par bras.
 - **Alertes et recommandations** quand vos mesures dépassent les seuils reconnus (tension très élevée, moyenne trop haute sur plusieurs jours, tension basse répétée, écart entre les bras).
-- **Export PDF par bras** (7 jours, 15 jours, 1 mois ou depuis le début) à envoyer ou imprimer pour votre médecin.
+- **Relevé PDF pour le médecin**, avec les deux bras, les moyennes du matin et du soir et un graphique (7 jours, 15 jours, 1 mois ou depuis le début) à envoyer ou imprimer pour votre médecin.
 
 ## Ce qu'il vous faut
 
 - Un **smartphone** (iPhone ou Android) avec un navigateur récent : Safari sur iPhone, Chrome sur Android.
 - Une **connexion internet** au moment de la lecture des chiffres.
-- Une **clé API Anthropic** (voir ci-dessous). Comptez **environ un demi-centime de dollar par photo** : 5 $ de crédit suffisent pour plusieurs centaines de mesures.
+- Une **clé API Anthropic** (voir ci-dessous), seulement pour la lecture des photos : la saisie à la main fonctionne sans clé. Comptez **environ un demi-centime de dollar par photo** : 5 $ de crédit suffisent pour plusieurs centaines de mesures.
 
 ---
 
@@ -135,9 +136,18 @@ Si un chiffre semble inhabituel (par exemple une systolique plus basse que la di
 - Photographiez l'écran **bien en face**, pas de biais.
 - Évitez les **reflets** de lampe ou de fenêtre sur l'écran.
 - Remplissez le cadre avec l'écran du tensiomètre, sans trop d'espace autour.
-- Pas de connexion ou photo illisible ? Vous pouvez toujours **saisir les chiffres à la main** sur l'écran de vérification.
+- Photo illisible ? Vous pouvez toujours **corriger ou compléter les chiffres** sur l'écran de vérification.
 
 Le bouton **Galerie** permet aussi de choisir une photo déjà prise. **Reprendre** relance l'appareil photo.
+
+### Saisir une mesure à la main
+
+Sans photo, sans clé API et sans internet :
+
+1. Sur l'accueil, touchez **Saisir à la main**.
+2. Choisissez le **bras** mesuré. Si vous ne mesurez toujours que le même, il est déjà sélectionné.
+3. Vérifiez la **date et l'heure** : l'heure actuelle est proposée. Changez-la pour une mesure prise plus tôt ; elle sera rangée à sa place dans l'Historique.
+4. Tapez **SYS**, **DIA** et, si vous le souhaitez, le **pouls**, puis touchez **Enregistrer**.
 
 ## Historique et moyennes
 
@@ -159,7 +169,7 @@ L'application compare vos mesures aux seuils des recommandations médicales fran
 
 | Situation | Règle utilisée | Ce que fait l'application |
 |---|---|---|
-| **Tension très élevée** | une mesure ≥ **180** de systolique ou ≥ **110** de diastolique | Juste après l'enregistrement : fenêtre rouge. Elle demande de se reposer quelques minutes et de reprendre la mesure, liste les signes qui imposent d'**appeler le 15 (ou le 112)** (douleur dans la poitrine, essoufflement, mal de tête violent, trouble de la vue, difficulté à parler, faiblesse d'un côté du corps) et, sans ces signes, conseille de contacter son médecin le jour même. Bandeau rouge sur l'accueil pendant 24 h. |
+| **Tension très élevée** | une mesure ≥ **180** de systolique ou ≥ **110** de diastolique | Juste après l'enregistrement (sauf mesure de plus de 24 h saisie à la main) : fenêtre rouge. Elle demande de se reposer quelques minutes et de reprendre la mesure, liste les signes qui imposent d'**appeler le 15 (ou le 112)** (douleur dans la poitrine, essoufflement, mal de tête violent, trouble de la vue, difficulté à parler, faiblesse d'un côté du corps) et, sans ces signes, conseille de contacter son médecin le jour même. Bandeau rouge sur l'accueil pendant 24 h. |
 | **Moyenne au-dessus du seuil** | moyenne des 7 derniers jours ≥ **135/85**, avec au moins **3 jours** et 6 mesures | Bandeau jaune : prendre rendez-vous avec son médecin, sans urgence, avec le relevé PDF. Calculé séparément pour chaque bras. |
 | **Pas assez de mesures** | moins de 3 jours de mesures sur les 7 derniers jours | Rappel de la « règle des 3 » : 3 mesures le matin et 3 le soir, 3 jours de suite. |
 | **Moyenne sous le seuil** | moyenne des 7 derniers jours < 135/85 (au moins 3 jours) | Message vert, à titre d'information. |
@@ -182,12 +192,14 @@ Les alertes s'affichent en haut de l'**Historique** ; la plus importante appara�
 
 1. Dans **Historique**, touchez **Exporter** en haut à droite.
 2. Choisissez la **période** : 7 derniers jours, 15 derniers jours, 1 mois ou depuis le début.
-3. Touchez **Bras gauche** ou **Bras droit** : un PDF est créé pour ce bras.
-4. Le téléphone propose de l'envoyer (e-mail, WhatsApp, Messages…) ou de l'enregistrer dans vos fichiers.
+3. Choisissez les **bras** : tous les bras mesurés (sur un seul relevé), ou un seul.
+4. Touchez **Créer le relevé PDF**.
+5. Le téléphone propose de l'envoyer (e-mail, WhatsApp, Messages…) ou de l'enregistrer dans vos fichiers.
 
 Le PDF contient :
-- la moyenne de la période, la mesure la plus haute et la plus basse ;
-- le tableau de toutes les mesures, jour par jour, avec l'heure, la systolique, la diastolique, le pouls et le nombre de prises moyennées.
+- pour chaque bras : la moyenne de la période, celle du **matin** (de 4 h à 12 h) et celle du **soir** (de 17 h à 4 h), la mesure la plus haute et la plus basse. Les mesures de l'après-midi comptent seulement dans la moyenne de la période ;
+- pour chaque bras : le **graphique** de la systolique et de la diastolique, avec les seuils de 135/85 (au-delà de 3 mois, un point par semaine) ;
+- le tableau de toutes les mesures, jour par jour, avec l'heure, le bras, la systolique, la diastolique, le pouls et le nombre de prises moyennées.
 
 Le lien **« Tout exporter pour un tableur (CSV) »** crée un fichier avec toutes les mesures des deux bras, qui s'ouvre dans Excel ou Numbers.
 
@@ -250,7 +262,7 @@ Application web statique (HTML, CSS, JavaScript sans compilation), installable c
 | `alerts.js` | seuils d'alerte et recommandations (règles et sources en tête du fichier) |
 | `chart.js` | graphique d'évolution (SVG) |
 | `ocr-claude.js` | lecture de la photo par Claude (`claude-opus-5-5`, SDK officiel `@anthropic-ai/sdk` chargé depuis esm.sh, sortie structurée JSON) |
-| `export-pdf.js` | relevé PDF par bras (jsPDF, licence MIT, chargé au premier export) |
+| `export-pdf.js` | relevé PDF : moyennes, graphique et tableau (jsPDF, licence MIT, chargé au premier export) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | installation et cache hors ligne |
 
 **Tester en local**

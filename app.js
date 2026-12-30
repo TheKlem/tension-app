@@ -1,5 +1,5 @@
 import { readWithClaude } from "./ocr-claude.js";
-import { makeArmPdf, preloadPdf } from "./export-pdf.js";
+import { makePdf, preloadPdf } from "./export-pdf.js";
 import { evaluate, afterSave } from "./alerts.js";
 import { drawChart } from "./chart.js";
 
@@ -106,7 +106,7 @@ function renderHome() {
     banner.className = `alert-banner ${top.level}`;
     banner.textContent = top.title;
   }
-  if (!groups.length) { box.innerHTML = "Touchez le bouton du bras mesuré, puis photographiez l'écran du tensiomètre."; return; }
+  if (!groups.length) { box.innerHTML = "Touchez le bouton du bras mesuré, puis photographiez l'écran du tensiomètre. Vous pouvez aussi saisir les chiffres à la main."; return; }
   const parts = ["L", "R"].map(arm => {
     const g = groups.find(x => x.arm === arm);
     if (!g) return "";
@@ -127,7 +127,7 @@ async function startCapture(arm) {
   captureArm = arm;
   const s = store.settings();
   if (!s.apiKey) {
-    toast("Ajoutez d'abord votre clé API dans les Réglages.", 6000);
+    toast("Pour lire une photo, ajoutez votre clé API ici. Sans clé, utilisez « Saisir à la main » sur l'accueil.", 8000);
     show("settings");
     return;
   }
@@ -240,7 +240,49 @@ async function processPhoto(canvas) {
   openConfirm(dataUrl, values, note);
 }
 
+// Le même écran sert à vérifier une photo et à saisir une mesure à la main.
+let manual = false;
+let manualDefaultWhen = "";
+
+function setConfirmMode(isManual) {
+  manual = isManual;
+  $("#confirm-title").textContent = isManual ? "Saisir une mesure" : "Vérifiez les chiffres";
+  $("#confirm-photo").hidden = isManual;
+  $("#confirm-arm").hidden = isManual;
+  $("#manual-fields").hidden = !isManual;
+  $("#in-when").disabled = !isManual; // un champ masqué ne doit pas bloquer l'enregistrement
+  $("#confirm-retake").textContent = isManual ? "Annuler" : "Reprendre";
+  $("#confirm-warning").hidden = true;
+  warnedOnce = false;
+}
+
+function selectManualArm(arm) {
+  captureArm = arm;
+  document.querySelectorAll("#manual-arm button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.arm === arm)));
+}
+
+function openManual() {
+  setConfirmMode(true);
+  // Bras présélectionné seulement si la personne n'en mesure qu'un : sinon, choix explicite.
+  const arms = new Set(store.readings().map(r => r.arm));
+  selectManualArm(arms.size === 1 ? [...arms][0] : null);
+  const now = new Date();
+  manualDefaultWhen = `${isoDay(now)}T${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  $("#in-when").value = manualDefaultWhen;
+  $("#confirm-note").textContent = "Choisissez le bras et recopiez les chiffres du tensiomètre.";
+  for (const id of ["#in-sys", "#in-dia", "#in-pulse"]) $(id).value = "";
+  show("confirm");
+}
+
+$("#manual-btn").addEventListener("click", openManual);
+document.querySelectorAll("#manual-arm button").forEach(b => b.addEventListener("click", () => {
+  selectManualArm(b.dataset.arm);
+  warnedOnce = false;
+  $("#confirm-warning").hidden = true;
+}));
+
 function openConfirm(dataUrl, v, note) {
+  setConfirmMode(false);
   $("#confirm-photo").src = dataUrl;
   $("#confirm-arm").textContent = ARM_NAME[captureArm];
   $("#confirm-arm").className = `arm-chip ${captureArm}`;
@@ -248,11 +290,10 @@ function openConfirm(dataUrl, v, note) {
   $("#in-sys").value = v.sys ?? "";
   $("#in-dia").value = v.dia ?? "";
   $("#in-pulse").value = v.pulse ?? "";
-  $("#confirm-warning").hidden = true;
   show("confirm");
 }
 
-$("#confirm-retake").addEventListener("click", () => startCapture(captureArm));
+$("#confirm-retake").addEventListener("click", () => (manual ? show("home") : startCapture(captureArm)));
 
 let warnedOnce = false;
 $("#confirm-form").addEventListener("input", () => { warnedOnce = false; $("#confirm-warning").hidden = true; });
@@ -263,6 +304,17 @@ $("#confirm-form").addEventListener("submit", e => {
   const dia = parseInt($("#in-dia").value, 10);
   const pulseRaw = $("#in-pulse").value.trim();
   const pulse = pulseRaw ? parseInt(pulseRaw, 10) : null;
+
+  const now = Date.now();
+  let ts = now;
+  if (manual) {
+    const block = msg => { const w = $("#confirm-warning"); w.textContent = msg; w.hidden = false; };
+    if (!captureArm) return block("Choisissez le bras mesuré.");
+    const when = $("#in-when").value;
+    if (when !== manualDefaultWhen) ts = new Date(when).getTime();
+    if (!Number.isFinite(ts)) return block("Indiquez la date et l'heure de la mesure.");
+    if (ts > now) return block("La date et l'heure sont dans le futur : corrigez-les.");
+  }
 
   const issues = [];
   if (!(sys >= 60 && sys <= 260)) issues.push("la systolique semble inhabituelle");
@@ -278,22 +330,19 @@ $("#confirm-form").addEventListener("submit", e => {
   }
   warnedOnce = false;
 
-  const now = Date.now();
-  addReading({
-    id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
-    arm: captureArm, ts: now, sys, dia, pulse,
-    method: "claude",
-  });
+  const id = `${now}-${Math.random().toString(36).slice(2, 8)}`;
+  addReading({ id, arm: captureArm, ts, sys, dia, pulse, method: manual ? "manual" : "claude" });
 
-  const g = groupReadings(store.readings()).find(x => x.arm === captureArm);
+  const g = groupReadings(store.readings()).find(x => x.items.some(r => r.id === id));
   show("home");
-  const alert = g && afterSave(g);
+  // Pas de consigne immédiate (« reprenez votre tension ») pour une mesure ancienne saisie après coup.
+  const alert = g && now - ts < 24 * 60 * 60 * 1000 && afterSave(g);
   if (alert) {
     showAlertModal(alert);
   } else if (g && g.items.length > 1) {
     toast(`Enregistré. Moyenne des ${g.items.length} prises de ce quart d'heure : ${g.sys}/${g.dia}${g.pulse ? `, pouls ${g.pulse}` : ""}.`, 6000);
   } else {
-    toast(`Enregistré : ${sys}/${dia}${pulse ? `, pouls ${pulse}` : ""}.`);
+    toast(`Enregistré : ${sys}/${dia}${pulse ? `, pouls ${pulse}` : ""}${ts !== now ? ` (${formatWhen(ts)})` : ""}.`);
   }
 });
 
@@ -474,30 +523,28 @@ function periodStart(period) {
   return d;
 }
 
-document.querySelectorAll("[data-export]").forEach(btn => btn.addEventListener("click", async () => {
-  const arm = btn.dataset.export;
+$("#export-pdf").addEventListener("click", async () => {
+  const btn = $("#export-pdf");
+  const arm = document.querySelector('input[name="export-arm"]:checked').value; // "both", "L" ou "R"
   const period = document.querySelector('input[name="period"]:checked').value;
   const from = periodStart(period);
   const to = new Date();
   const groups = groupReadings(store.readings())
-    .filter(g => g.arm === arm && (!from || g.start >= from.getTime()))
+    .filter(g => (arm === "both" || g.arm === arm) && (!from || g.start >= from.getTime()))
     .reverse(); // ordre chronologique
   if (!groups.length) {
-    toast(`Aucune mesure du ${ARM_NAME[arm].toLowerCase()} sur cette période.`);
+    toast(`Aucune mesure ${arm === "both" ? "" : `du ${ARM_NAME[arm].toLowerCase()} `}sur cette période.`);
     return;
   }
   btn.disabled = true;
   const label = btn.textContent;
   btn.textContent = "Préparation du PDF…";
   try {
-    const blob = await makeArmPdf({
-      armName: ARM_NAME[arm], arm, groups,
-      periodLabel: PERIOD_LABEL[period],
-      from: from || new Date(groups[0].start), to,
-    });
+    const blob = await makePdf({ groups, periodLabel: PERIOD_LABEL[period], from: from || new Date(groups[0].start), to });
     const slug = { "7": "7-jours", "15": "15-jours", month: "1-mois", all: "tout" }[period];
-    const name = `tension_${arm === "L" ? "bras-gauche" : "bras-droit"}_${slug}_${isoDay(to)}.pdf`;
-    await shareFile(new File([blob], name, { type: "application/pdf" }), `Tension - ${ARM_NAME[arm]}`);
+    const armSlug = { both: "", L: "bras-gauche_", R: "bras-droit_" }[arm];
+    const name = `tension_${armSlug}${slug}_${isoDay(to)}.pdf`;
+    await shareFile(new File([blob], name, { type: "application/pdf" }), "Relevé de tension");
   } catch (err) {
     console.error(err);
     toast("Le PDF n'a pas pu être créé (il faut internet la première fois).");
@@ -505,7 +552,7 @@ document.querySelectorAll("[data-export]").forEach(btn => btn.addEventListener("
     btn.disabled = false;
     btn.textContent = label;
   }
-}));
+});
 
 $("#export-csv").addEventListener("click", async () => {
   const groups = groupReadings(store.readings()).reverse();

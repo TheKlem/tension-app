@@ -39,6 +39,11 @@
     </button>
   </div>
 
+  <button type="button" id="manual-btn" class="btn-secondary manual-btn">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>
+    Saisir à la main
+  </button>
+
   <div id="last-summary" class="last-summary" aria-live="polite"></div>
 
   <nav class="bottom-nav">
@@ -81,6 +86,16 @@
   <img id="confirm-photo" class="confirm-photo" alt="Photo du tensiomètre">
   <p id="confirm-note" class="note"></p>
   <form id="confirm-form" class="values" autocomplete="off">
+    <div id="manual-fields" class="manual-fields" hidden>
+      <div class="arm-choice" id="manual-arm" role="group" aria-label="Bras mesuré">
+        <button type="button" class="L" data-arm="L" aria-pressed="false">Bras gauche</button>
+        <button type="button" class="R" data-arm="R" aria-pressed="false">Bras droit</button>
+      </div>
+      <label class="when-field">
+        <span>Date et heure</span>
+        <input id="in-when" type="datetime-local" required disabled>
+      </label>
+    </div>
     <label class="value-field">
       <span>SYS <small>mmHg</small></span>
       <input id="in-sys" type="number" inputmode="numeric" min="40" max="300" required>
@@ -146,11 +161,15 @@
     <label class="radio"><input type="radio" name="period" value="all"><span>Depuis le début</span></label>
   </fieldset>
 
-  <p class="note">Un fichier PDF par bras, facile à lire, à imprimer ou à envoyer au médecin.</p>
-  <div class="export-buttons">
-    <button class="export-arm arm-left" data-export="L">Bras gauche</button>
-    <button class="export-arm arm-right" data-export="R">Bras droit</button>
-  </div>
+  <fieldset class="setting">
+    <legend>Bras</legend>
+    <label class="radio"><input type="radio" name="export-arm" value="both" checked><span>Tous les bras mesurés</span></label>
+    <label class="radio"><input type="radio" name="export-arm" value="L"><span>Bras gauche seulement</span></label>
+    <label class="radio"><input type="radio" name="export-arm" value="R"><span>Bras droit seulement</span></label>
+  </fieldset>
+
+  <p class="note">Un relevé PDF à imprimer ou à envoyer au médecin : moyennes du matin et du soir, graphique et tableau des mesures.</p>
+  <button type="button" class="btn-primary" id="export-pdf">Créer le relevé PDF</button>
 
   <button class="link-btn export-csv" id="export-csv">Tout exporter pour un tableur (CSV)</button>
 </section>

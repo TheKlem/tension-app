@@ -212,9 +212,20 @@ Le lien **« Tout exporter pour un tableur (CSV) »** crée un fichier avec tout
 - **Vos mesures restent sur votre téléphone**, dans l'application. Elles ne sont envoyées sur aucun serveur, ni sauvegardées ailleurs.
 - **La photo** est envoyée à Anthropic uniquement pour lire les chiffres, selon les conditions d'utilisation de l'API Anthropic. L'application ne conserve pas les photos.
 - **Votre clé API** est gardée uniquement sur votre téléphone.
+- **Pour les sauvegarder** : voir [Sauvegarder et restaurer](#sauvegarder-et-restaurer) ci-dessous.
 - Pour tout effacer : **Réglages → Effacer toutes les mesures** (définitif).
 
-> ⚠️ **Exportez régulièrement vos mesures.** Si vous supprimez l'application, changez de téléphone ou effacez les données de votre navigateur, les mesures sont perdues. Elles ne se transfèrent pas automatiquement d'un téléphone à un autre.
+> ⚠️ **Sauvegardez régulièrement vos mesures.** Si vous supprimez l'application, perdez votre téléphone ou effacez les données de votre navigateur, seules les mesures sauvegardées dans un fichier peuvent être récupérées.
+
+### Sauvegarder et restaurer
+
+**Sauvegarder** : dans **Réglages**, touchez **Sauvegarder mes mesures**. L'application crée un fichier `tension_sauvegarde_(date).txt` avec toutes les prises. Envoyez-le-vous par e-mail ou rangez-le sur un ordinateur : s'il reste seulement sur le téléphone, il sera perdu avec lui. La date de la dernière sauvegarde est rappelée dans les Réglages.
+
+**Restaurer** (nouveau téléphone, application réinstallée) : dans **Réglages**, touchez **Restaurer une sauvegarde** et choisissez le fichier. Les prises manquantes sont ajoutées ; celles du téléphone sont conservées et rien n'est compté en double. Une prise supprimée après la sauvegarde réapparaît si vous restaurez ce fichier.
+
+Le fichier contient vos données de santé en clair : ne l'envoyez qu'à vous-même. Il ne contient **pas** votre clé API, à ressaisir sur un nouveau téléphone.
+
+Le CSV et le PDF ne peuvent pas être restaurés : ils servent à lire les mesures, pas à les sauvegarder.
 
 ## Questions fréquentes
 
@@ -261,6 +272,7 @@ Application web statique (HTML, CSS, JavaScript sans compilation), installable c
 | `app.js` | navigation, caméra, stockage (`localStorage`), regroupement au quart d'heure, export CSV |
 | `alerts.js` | seuils d'alerte et recommandations (règles et sources en tête du fichier) |
 | `chart.js` | graphique d'évolution (SVG) |
+| `backup.js` | sauvegarde et restauration des prises dans un fichier (contrôle du contenu, fusion sans doublon) |
 | `ocr-claude.js` | lecture de la photo par Claude (`claude-opus-5-5`, SDK officiel `@anthropic-ai/sdk` chargé depuis esm.sh, sortie structurée JSON) |
 | `export-pdf.js` | relevé PDF : moyennes, graphique et tableau (jsPDF, licence MIT, chargé au premier export) |
 | `sw.js`, `manifest.webmanifest`, `icons/` | installation et cache hors ligne |

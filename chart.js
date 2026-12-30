@@ -17,8 +17,9 @@ const INK = "#1d232b", MUTED = "#5d6670", GRID = "#e9e4da", SURFACE = "#ffffff";
 export function drawChart(host, groups, { arm, from, to }) {
   host.textContent = "";
   const W = Math.max(260, host.clientWidth);
-  const H = 230;
-  const m = { top: 14, right: 58, bottom: 26, left: 34 };
+  const H = 242;
+  const m = { top: 26, // place pour l'étiquette SYS au-dessus du point le plus haut
+    right: 58, bottom: 26, left: 34 };
   const pw = W - m.left - m.right, ph = H - m.top - m.bottom;
   const color = COLORS[arm];
 

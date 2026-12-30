@@ -2,6 +2,7 @@ import { readWithClaude } from "./ocr-claude.js";
 import { makePdf, preloadPdf } from "./export-pdf.js";
 import { evaluate, afterSave } from "./alerts.js";
 import { drawChart } from "./chart.js";
+import { makeBackup, parseBackup, mergeReadings, BackupError } from "./backup.js";
 
 // ---------------------------------------------------------------------------
 // Données
@@ -568,16 +569,18 @@ $("#export-csv").addEventListener("click", async () => {
 });
 
 // Partage (téléphone : Mail, WhatsApp, Fichiers…) ou, à défaut, téléchargement.
+// Renvoie false si la personne a annulé le partage.
 async function shareFile(file, title) {
   if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title }); return; }
-    catch (err) { if (err.name === "AbortError") return; }
+    try { await navigator.share({ files: [file], title }); return true; }
+    catch (err) { if (err.name === "AbortError") return false; }
   }
   const a = document.createElement("a");
   a.href = URL.createObjectURL(file);
   a.download = file.name;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  return true;
 }
 
 function isoDay(d) {
@@ -590,7 +593,47 @@ function isoDay(d) {
 function renderSettings() {
   const s = store.settings();
   $("#apikey").value = s.apiKey;
+  $("#backup-last").textContent = s.lastBackup
+    ? `Dernière sauvegarde : ${formatWhen(s.lastBackup)}.`
+    : "Aucune sauvegarde faite depuis ce téléphone.";
 }
+
+$("#backup-btn").addEventListener("click", async () => {
+  const readings = store.readings();
+  if (!readings.length) { toast("Aucune mesure à sauvegarder."); return; }
+  const now = new Date();
+  const file = new File([makeBackup(readings, now)], `tension_sauvegarde_${isoDay(now)}.txt`, { type: "text/plain" });
+  if (!await shareFile(file, "Sauvegarde Ma tension")) return;
+  store.saveSettings({ ...store.settings(), lastBackup: now.getTime() });
+  renderSettings();
+  toast(`Sauvegarde créée : ${readings.length} prise${readings.length > 1 ? "s" : ""}. Gardez ce fichier ailleurs que sur ce téléphone.`, 7000);
+});
+
+$("#restore-file").addEventListener("change", async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const { readings, invalid } = parseBackup(await file.text());
+    const { merged, added, already } = mergeReadings(store.readings(), readings);
+    const plural = (n, one, many) => `${n} ${n > 1 ? many : one}`;
+    const ignored = invalid ? ` ${plural(invalid, "ligne illisible a été ignorée", "lignes illisibles ont été ignorées")}.` : "";
+    if (!added) {
+      toast(`Rien à restaurer : ${already ? "toutes les prises du fichier sont déjà sur ce téléphone" : "le fichier ne contient aucune prise valide"}.${ignored}`, 7000);
+      return;
+    }
+    const question = `Ajouter ${plural(added, "prise", "prises")} à ce téléphone ?`
+      + (already ? `\n${plural(already, "prise du fichier est déjà présente", "prises du fichier sont déjà présentes")}.` : "")
+      + "\nVos mesures actuelles sont conservées.";
+    if (!confirm(question)) return;
+    store.saveReadings(merged);
+    toast(`${plural(added, "prise restaurée", "prises restaurées")}.${ignored}`, 7000);
+  } catch (err) {
+    console.error(err);
+    toast(err instanceof BackupError ? err.message : "La restauration a échoué : vos mesures n'ont pas été modifiées.", 7000);
+  } finally {
+    e.target.value = ""; // permet de rechoisir le même fichier
+  }
+});
 $("#apikey").addEventListener("change", () => {
   const s = store.settings();
   s.apiKey = $("#apikey").value.trim();

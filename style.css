@@ -313,6 +313,10 @@ button { cursor: pointer; }
   border-radius: 12px; font-family: ui-monospace, monospace; font-size: 15px;
 }
 
+.data-btn { display: block; width: 100%; text-align: center; cursor: pointer; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; pointer-events: none; }
+label:has(+ .visually-hidden:focus-visible) { outline: 3px solid var(--left); outline-offset: 2px; }
+
 /* --- Export --- */
 #export-pdf[disabled] { opacity: .6; }
 .export-csv { margin-top: 18px; align-self: center; font-size: 16px; }

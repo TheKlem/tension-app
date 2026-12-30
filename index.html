@@ -191,6 +191,11 @@
   <fieldset class="setting">
     <legend>Données</legend>
     <p class="note">Les mesures sont enregistrées uniquement sur ce téléphone, dans cette application.</p>
+    <button type="button" class="btn-secondary data-btn" id="backup-btn">Sauvegarder mes mesures</button>
+    <p class="note" id="backup-last"></p>
+    <label class="btn-secondary data-btn" for="restore-file">Restaurer une sauvegarde</label>
+    <input type="file" id="restore-file" class="visually-hidden" accept=".txt,.json,text/plain,application/json">
+    <p class="note">La sauvegarde est un fichier à garder ailleurs que sur ce téléphone (e-mail, ordinateur…). Elle contient toutes vos prises, mais pas votre clé API. La restauration ajoute les prises manquantes, sans rien effacer.</p>
     <button class="btn-danger" id="wipe-btn">Effacer toutes les mesures</button>
   </fieldset>
 </section>

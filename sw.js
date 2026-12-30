@@ -3,11 +3,11 @@
 // - bibliothèques (CDN) : cache d'abord, téléchargés une seule fois
 // - API Anthropic : jamais mise en cache
 
-const VERSION = "v7";
+const VERSION = "v8";
 const APP_CACHE = `app-${VERSION}`;
 const LIB_CACHE = "libs-v1";
 const APP_FILES = [
-  "./", "index.html", "style.css", "app.js", "ocr-claude.js", "export-pdf.js", "alerts.js", "chart.js",
+  "./", "index.html", "style.css", "app.js", "ocr-claude.js", "export-pdf.js", "alerts.js", "chart.js", "backup.js",
   "manifest.webmanifest", "icons/icon.svg", "icons/icon-192.png", "icons/apple-touch-icon.png",
 ];
 const LIB_HOSTS = ["cdn.jsdelivr.net", "esm.sh"];
